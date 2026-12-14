@@ -1,2 +1,9 @@
 *.sh text eol=lf
 *.py text eol=lf
+# These archived checksums were recorded against exact working-tree bytes.
+baseline/case/**/*.json text eol=crlf
+baseline/karamba-comparison/inputs/*.json text eol=crlf
+baseline/karamba-comparison/runs/**/*.json text eol=crlf
+baseline/karamba-comparison/vendor/karamba_connected_builder.py text eol=crlf
+vendor/** text=auto eol=lf
+vendor/sam2/sam2/utils/transforms.py text eol=crlf

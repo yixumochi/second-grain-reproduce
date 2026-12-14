@@ -1,0 +1,92 @@
+{
+  "python": "3.12.14",
+  "published": {
+    "allocation": "ALLOC_20260929T103241_f1495f",
+    "geometry": "GEOM_6619b278297dc9d7",
+    "stock": 87,
+    "cuts": 156,
+    "surplus": [
+      "113677_001::P02"
+    ],
+    "assigned_parts": 155,
+    "parents": 125,
+    "example": "120448_001::P01",
+    "material_count": 762,
+    "photo_count": 2161
+  },
+  "offline": {
+    "counts": {
+      "PASS": 10,
+      "UNKNOWN": 5
+    },
+    "metrics": {
+      "added_members": 15,
+      "stock_sources": 10,
+      "added_length_mm": 8306.207755001127
+    },
+    "engineering_approval": "UNKNOWN",
+    "transaction": "AGENT_LOOP_20260914_144931",
+    "snapshot_listings": 799
+  },
+  "scenarios": {
+    "shortened": "REALLOCATED",
+    "missing_endpoint": "NEEDS_EVIDENCE",
+    "coordinate_only": "UNCHANGED"
+  },
+  "change": {
+    "before": "119600_001",
+    "after": "119270_009",
+    "excess_mm": 10.0
+  },
+  "prepared": {
+    "120235": 3,
+    "117692": 4,
+    "111575": 3
+  },
+  "benchmark": {
+    "columns_ms": [
+      "load",
+      "build",
+      "validate",
+      "combined"
+    ],
+    "samples": [
+      [
+        169.361,
+        364.403,
+        354.869,
+        888.633
+      ],
+      [
+        165.571,
+        328.545,
+        374.779,
+        868.896
+      ],
+      [
+        159.126,
+        381.399,
+        369.332,
+        909.857
+      ],
+      [
+        154.676,
+        364.934,
+        384.535,
+        904.144
+      ],
+      [
+        320.046,
+        389.014,
+        382.07,
+        1091.131
+      ]
+    ],
+    "median_ms": [
+      165.571,
+      364.934,
+      374.779,
+      904.144
+    ]
+  }
+}

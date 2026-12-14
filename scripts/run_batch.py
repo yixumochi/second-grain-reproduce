@@ -61,6 +61,14 @@ def preflight():
     for name in ['SAM2.1 Hiera Tiny','VGGT-1B']:checked_model(cfg,name)
     print('Preflight OK:',sys.executable,torch.cuda.get_device_name(0),torch.__version__,flush=True)
 
+def read_records(full_batch):
+    manifest=ROOT/'data/all_manifest.json'
+    if not manifest.is_file():
+        if full_batch:
+            raise ValueError('--all requires the full data/all_manifest.json and its source photographs')
+        manifest=ROOT/'data/public_samples.json'
+    return read(manifest)['records']
+
 def main():
     p=argparse.ArgumentParser();p.add_argument('--all',action='store_true');p.add_argument('--ids',nargs='+')
     p.add_argument('--prepare-only',action='store_true');p.add_argument('--preflight',action='store_true')
@@ -68,7 +76,9 @@ def main():
     p.add_argument('--limit',type=int);p.add_argument('--output',default='outputs');args=p.parse_args()
     if args.preflight:preflight();return
     if not args.all and not args.ids:p.error('Choose --all or --ids 117692 120235 111575')
-    cfg=read(ROOT/'configs/batch.json');records=read(ROOT/'data/all_manifest.json')['records']
+    cfg=read(ROOT/'configs/batch.json')
+    try:records=read_records(args.all)
+    except ValueError as error:p.error(str(error))
     ids=set(args.ids or []);known={r['listing_id'] for r in records}
     if ids-known:p.error('Unknown listing IDs: '+','.join(ids-known))
     chosen=[r for r in records if args.all or r['listing_id'] in ids]
@@ -94,8 +104,26 @@ def main():
             if previous and previous['status'] in ['COMPLETE_RESEARCH_OUTPUT','PARTIAL_RESEARCH_OUTPUT','FAILED']:
                 if previous['status']=='COMPLETE_RESEARCH_OUTPUT' or not args.retry_failed:
                     inventory=previous.get('output_hashes',{})
-                    if inventory and verify_files(folder,inventory):
-                        print(listing_id,'SKIP verified existing',previous['status'],flush=True);continue
+                    if 'review.html' in inventory and not previous.get('report_error') and verify_files(folder,inventory):
+                        # The run key includes the declared hashes. Check today's files too.
+                        try:
+                            valid = all(sha(ROOT/'data'/im['path']) == im['sha256']
+                                        for im in record['images'])
+                        except OSError:
+                            valid = False
+                        if not valid:
+                            results[listing_id] = dict(status='SOURCE_CHANGED', report=None)
+                            report.index(out,records,results)
+                            print(listing_id,'SOURCE_CHANGED: check photos and manifest',flush=True)
+                            continue
+                        grade = read(folder/'grade_hypothesis.json')
+                        results[listing_id] = dict(status=previous['status'],
+                            report=(folder/'review.html').relative_to(out).as_posix(),
+                            grade_status=grade['status'],
+                            hypotheses=[c['grade'] for c in grade['conditional_candidates']],
+                            seconds=previous['seconds'])
+                        print(listing_id,'SKIP verified existing',previous['status'],flush=True)
+                        continue
                     print(listing_id,'Previous output incomplete/changed; checking individual stage caches',flush=True)
             if shutil.disk_usage(out).free<8*1024**3:print('STOP: less than 8 GiB free. Completed outputs preserved.',flush=True);break
             run=dict(listing_id=listing_id,run_key=key,status='RUNNING',stages={},environment=environment(),
@@ -145,12 +173,20 @@ def main():
                     seller_dimension_disagreement=fit['nominal_length_scale_scenario'])
             save(folder/'grade_hypothesis.json',grade)
             run['seconds']=time.monotonic()-start;run['finished_utc']=datetime.datetime.now(datetime.timezone.utc).isoformat();save(runfile,run)
-            try:report.listing(record,folder,run)
-            except Exception as e:run['report_error']=str(e);save(runfile,run)
+            try:
+                report.listing(record,folder,run)
+                if not (folder/'review.html').is_file():
+                    raise FileNotFoundError('Expected review.html after rendering')
+            except Exception as e:
+                run['report_error']=str(e)
+                run['processing_status']=run['status']
+                run['status']='REPORT_FAILED'
+                save(runfile,run)
             inventory=files(folder)
             inventory={k:v for k,v in inventory.items() if k!='run.json' and not k.endswith(('predictions.npz','job.json','worker.log'))}
             run['output_hashes']=inventory;save(runfile,run)
-            results[listing_id]=dict(status=run['status'],report=(folder/'review.html').relative_to(out).as_posix(),
+            report_path=None if 'report_error' in run else (folder/'review.html').relative_to(out).as_posix()
+            results[listing_id]=dict(status=run['status'],report=report_path,
                 grade_status=grade['status'],hypotheses=[c['grade'] for c in grade['conditional_candidates']],seconds=run['seconds'])
             report.index(out,records,results);print(listing_id,run['status'],f'{run["seconds"]:.1f}s',flush=True)
         report.index(out,records,results)

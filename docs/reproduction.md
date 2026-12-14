@@ -18,6 +18,23 @@ python baseline/run.py
 
 Read `baseline/results/baseline/verification.json`. Exit code 0 means the offline checks passed. The baseline does not run Rhino, Grasshopper, Karamba, or a language model. [Baseline notes](../baseline/README.md)
 
+## Prepare the public sample
+
+Use a fresh Git checkout and Python 3.10 or later. This path requires Pillow and at least 8 GiB of free disk space. It needs no GPU, archive download or weights.
+
+```sh
+python -m pip install Pillow
+python scripts/verify_replay.py --samples
+```
+
+The script uses temporary outputs. To keep the previews and review pages, run the following from the repository root.
+
+```sh
+python scripts/run_batch.py --ids 117692 120235 111575 --prepare-only --output outputs/sample-preview
+```
+
+Open `outputs/sample-preview/index.html`. Expect three `PREPARED_NOT_RUN` records with four, three and three images respectively. The [public manifest](../data/public_samples.json) uses the bundled photographs and seller fields from the frozen inventory. Source hashes bind this example to those files. The formal grade remains unknown.
+
 ## Install the screening environment
 
 Install a CUDA build of PyTorch and torchvision from the official PyTorch index. Then:
@@ -61,7 +78,7 @@ This needs a CUDA GPU. Allow several minutes and keep more than 8 GiB free. Fini
 
 The full set is 762 listings and 2,161 images, 8,270,554,923 bytes. `METHODS_AND_SOURCES.md` states that the package does not grant a license to redistribute those seller photographs, so they are not on GitHub or Zenodo.
 
-A local zip is at `E:\second-grain\photo-archive\second-grain-photos.zip` on the machine that packed this repository. Its SHA-256 is in `data/SHA256SUMS`. Check it without extracting:
+The expected archive digest is in data/SHA256SUMS. Check an authorized local copy without extracting it.
 
 ```sh
 python data/download_data.py --check --archive /path/to/second-grain-photos.zip
@@ -71,11 +88,13 @@ python data/download_data.py --check --archive /path/to/second-grain-photos.zip
 
 ## Full batch
 
+A full run requires both the authorized photographs and their matching `data/all_manifest.json`. The full manifest is held separately. The download helper checks the archive and does not create this manifest. Without it, explicit sample IDs use the bundled manifest and `--all` stops. A full manifest takes precedence when present.
+
 ```sh
 bash run_all.sh
 ```
 
-Listings that already have a matching input, source, and config record are skipped. One listing failing does not stop the queue. The run stops when free disk drops below 8 GiB. A full pass can take many hours and can write tens of gigabytes under `outputs/`.
+On resume the runner checks the current photos and saved outputs before reusing a report. A changed or unavailable photo gives `SOURCE_CHANGED` and hides the cached link. A failed report write gives `REPORT_FAILED` and is retried on the next invocation. Check the per-listing statuses even when the command exits normally. The run stops when free disk drops below 8 GiB. A full pass can take many hours and can write tens of gigabytes under `outputs/`.
 
 `QUEUE_*_README.md` and `PILOT_FIRST.md` are notes from an earlier machine-specific upload. They are not the entry point.
 

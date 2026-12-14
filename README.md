@@ -53,6 +53,19 @@ The shelter revision reduced displacement under the recorded positive Y wind cas
 
 For the stock length change experiment and the separately saved Karamba comparisons, see the [baseline notes](baseline/README.md).
 
+### Engineering validation
+
+**What happens when a board is shorter than expected?** In a controlled replay, a 900 mm rail extended 10 mm beyond the revised stock end. The allocator moved it to another offcut, preserved the other 14 assignments and flagged the changed analysis for a new solve.
+
+| Check | Result | How to inspect it |
+| --- | --- | --- |
+| Frozen backing correction | 10 checks passed, 5 engineering questions remain open | [Replay and change scenarios](docs/engineering-validation.md#what-changes-when-stock-changes) |
+| Published shelter | 87 source bars, 156 cut pieces, 155 assigned parts and one surplus piece | [Trace a part to stock](docs/engineering-validation.md#trace-a-part-to-stock) |
+| Public photo sample | 3 listings, 10 images prepared without inference | [Sample preparation](docs/reproduction.md#prepare-the-public-sample) |
+| Automated tests | 43 allocation and archived solver tests, 13 material tests | [Verification commands](docs/engineering-validation.md#run-the-checks) |
+
+The backing correction and the published shelter are different revisions. The [verification script](scripts/verify_replay.py) checks them separately. The [engineering review](docs/engineering-validation.md) explains what remains unverified.
+
 ## 4. Reading order
 
 Start with a case, follow the evidence behind its design decisions, then pick a local example to run. [Cases](#2-cases-and-evidence) · [Reproduction](#6-reproduction)
